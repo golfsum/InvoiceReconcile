@@ -86,7 +86,7 @@ Repeated event UUIDs are treated as successful duplicates. Analytics storage fai
 
 ## Rate limiting
 
-Upstash Redis provides distributed sliding-window limits in production. Development uses a bounded in-memory fallback so local flows remain testable. The fallback prunes expired buckets and caps memory growth.
+Analytics uses the service-only ir_check_analytics_limit function in Supabase. It keeps a rolling window per digest and prunes expired entries on later requests. The route returns 503 if a check cannot be completed. Other production routes use Upstash Redis. Development uses a bounded in-memory fallback so local flows remain testable. The fallback prunes expired buckets and caps memory growth.
 
 Required production configuration:
 
@@ -101,7 +101,9 @@ Current boundaries:
 | --- | ---: |
 | Contact address | 5 per hour |
 | Contact email | 3 per hour |
-| Analytics visitor and address | 120 per minute |
+| Analytics address | 60 per minute |
+| Analytics browser and session | 30 per minute |
+| Analytics browser, event and path | 1 per 2 seconds |
 | Checkout address | 20 per 5 minutes |
 | Billing portal address | 20 per 5 minutes |
 

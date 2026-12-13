@@ -1,6 +1,7 @@
 import "server-only";
 
-import { buildAdminMetrics } from "@/lib/admin/aggregations";
+import { acquisitionSource, summarizeTraffic } from "@/lib/admin/traffic";
+import { aggregateFunnel, buildAdminMetrics } from "@/lib/admin/aggregations";
 import { adminDemoMetrics } from "@/lib/admin/demo-data";
 import { filterAdminReportingRows } from "@/lib/admin/reporting-scope";
 import type {
@@ -72,14 +73,6 @@ function activityDetail(eventName: string) {
 
 function metricRows(rows: Row[], codes: string[]) {
   return rows.filter((row) => row.organization_id === null && codes.includes(stringValue(row.metric_code)));
-}
-
-function acquisitionSource(value: unknown) {
-  const source = stringValue(value).trim();
-  if (!source || source === "unattributed") return "Unattributed";
-  if (source === "direct") return "Direct / unknown";
-  if (source === "referral") return "Referral";
-  return source.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 function unavailableMetrics(message: string) {
@@ -280,24 +273,10 @@ export async function loadAdminMetrics(operator: Pick<AppUser, "role" | "source"
     const traffic: TrafficDailyRecord[] = [...daily.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, value]) => ({ date, visitors: value.visitors, sessions: value.sessions, signupStarts: value.signupStarts }));
     const reconciliations: ReconciliationDailyRecord[] = [...daily.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, value]) => ({ date, importsCompleted: value.importsCompleted, processed: value.processed, autoMatched: value.autoMatched, sentToReview: value.sentToReview, rejected: value.rejected, failedJobs: value.failedJobs }));
 
-    const visitorSources = new Map<string, string>();
-    for (const event of [...events].sort((a, b) => dateValue(a.occurred_at).localeCompare(dateValue(b.occurred_at)))) {
-      if (!["page_view", "site_visit", "pricing_viewed"].includes(stringValue(event.event_name))) continue;
-      const visitorId = stringValue(event.anonymous_id);
-      if (!visitorId || visitorSources.has(visitorId)) continue;
-      const referrerHostname = stringValue(event.referrer_host).toLowerCase();
-      const source = event.utm_source
-        ? acquisitionSource(event.utm_source)
-        : referrerHostname && referrerHostname !== siteHostname
-          ? "Referral"
-          : "Direct / unknown";
-      visitorSources.set(visitorId, source);
-    }
-    const acquisitionCounts = new Map<string, number>();
-    for (const source of visitorSources.values()) {
-      acquisitionCounts.set(source, (acquisitionCounts.get(source) ?? 0) + 1);
-    }
-    const acquisitionTraffic: AcquisitionTrafficRecord[] = [...acquisitionCounts].map(([source, visitors]) => ({ source, visitors }));
+    const generatedAt = new Date().toISOString();
+    const measuredTraffic = summarizeTraffic(events, users, generatedAt, siteHostname);
+    const acquisitionTraffic: AcquisitionTrafficRecord[] = measuredTraffic.periods.all.acquisition
+      .flatMap(({ source, visitors }) => visitors === null ? [] : [{ source, visitors }]);
 
     const importIssues: ImportIssueRecord[] = errors.filter((row) => stringValue(row.component).includes("import")).map((row) => ({
       id: stringValue(row.id),
@@ -339,7 +318,12 @@ export async function loadAdminMetrics(operator: Pick<AppUser, "role" | "source"
     }));
 
     const source: AdminSourceData = { dataMode: "live", users, organizations, subscriptions, traffic, acquisitionTraffic, reconciliations, importIssues, activity, feedback, contactRequests };
-    return buildAdminMetrics(source);
+    const metrics = buildAdminMetrics(source, generatedAt);
+    if (!visitorRows.length) {
+      metrics.measuredTraffic = measuredTraffic;
+      metrics.funnel = aggregateFunnel(traffic, users, measuredTraffic.periods.all.visitors);
+    }
+    return metrics;
   } catch (error) {
     logServerError(error, { operation: "admin_analytics_query" });
     return unavailableMetrics("Live metrics could not be loaded. Check the server logs and Supabase connection.");

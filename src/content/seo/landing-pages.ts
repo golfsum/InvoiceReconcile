@@ -16,11 +16,11 @@ const productRelated = [
 export const landingPages: Record<string, SeoPage> = {
   "invoice-reconciliation-software": {
     slug: "invoice-reconciliation-software",
-    title: "Invoice reconciliation software for incoming customer payments",
-    metaTitle: "Invoice Reconciliation Software | InvoiceReconcile",
-    description: "Match incoming payments to open customer invoices, investigate discrepancies, and keep a reviewable audit trail.",
+    title: "Invoice reconciliation software for CSV and Excel files",
+    metaTitle: "Invoice Reconciliation Software for Excel & CSV",
+    description: "Match bank payments to open invoices. See a $4,725 example, review partial payments and fees, and reconcile 20 payments free each month.",
     eyebrow: "Invoice reconciliation software",
-    intro: "Invoice reconciliation software compares incoming payments with open accounts receivable records. The useful result is not a colorful score. It is a traceable suggestion that shows the payment, the invoices, the amount applied, and anything left unresolved.",
+    intro: "Invoice reconciliation means checking which invoices a payment covers and what each customer still owes. Import two files, one with open invoices and one with payments. Review suggested matches, check any differences and export the results.",
     audience: "Bookkeepers, accounting firms, and small finance teams importing invoice and payment files.",
     example: {
       label: "One ACH, three invoices",
@@ -30,6 +30,13 @@ export const landingPages: Record<string, SeoPage> = {
       note: "The payment total is exact, but the customer identity and invoice references still belong in the evidence before confirmation.",
     },
     sections: [
+      {
+        heading: "How to reconcile invoices with customer payments",
+        paragraphs: [
+          "Start with open invoice balances and a payment export for the same period. Match the customer, currency and invoice reference, then check the amount. If one payment covers several invoices, compare the total with the customer’s remittance.",
+          "For example, $1,500 plus $1,225 plus $2,000 equals a $4,725 deposit. If two combinations produce that total, check the invoice references before choosing one. Record the amount applied to each invoice and leave any unexplained balance open.",
+        ],
+      },
       {
         heading: "What invoice reconciliation actually checks",
         paragraphs: [
@@ -154,11 +161,11 @@ export const landingPages: Record<string, SeoPage> = {
   },
   "accounts-receivable-reconciliation": {
     slug: "accounts-receivable-reconciliation",
-    title: "Accounts receivable reconciliation for incoming payments",
-    metaTitle: "Accounts Receivable Reconciliation | InvoiceReconcile",
-    description: "Reconcile customer invoices, payments, open balances, and discrepancies without confusing AR with accounts payable.",
+    title: "Accounts receivable reconciliation with a worked example",
+    metaTitle: "Accounts Receivable Reconciliation in 5 Steps",
+    description: "Reconcile open invoices to the general ledger in five steps. Follow a worked example from $12,000 to $8,000 and see what explains a $500 difference.",
     eyebrow: "Accounts receivable reconciliation",
-    intro: "Accounts receivable reconciliation checks that customer invoices, received payments, credits, and remaining balances agree across the subsidiary ledger and supporting records. InvoiceReconcile covers the incoming payment matching portion of that process. It does not perform accounts payable invoice matching.",
+    intro: "Accounts receivable reconciliation checks whether customer balances add up to the receivables balance in your general ledger at the same cutoff. Start with the prior balance, add invoices and subtract payments and credits. Then investigate any difference.",
     audience: "AR teams and bookkeepers validating customer balances before close or handoff to an accounting system.",
     example: {
       label: "Overpayment remains unapplied",
@@ -169,7 +176,20 @@ export const landingPages: Record<string, SeoPage> = {
     },
     sections: [
       {
-        heading: "AR reconciliation is not AP matching",
+        heading: "How to reconcile accounts receivable in five steps",
+        paragraphs: [
+          "In this example, opening receivables of $12,000 plus $3,000 in invoices minus $6,500 in payments and a $500 credit leave $8,000 outstanding. A ledger balance of $8,500 leaves a $500 difference to trace.",
+        ],
+        bullets: [
+          "1. Choose the same cutoff date, entity and currency for both reports.",
+          "2. Confirm the opening balance and add the invoices issued during the period.",
+          "3. Match receipts to invoices and check any credits or adjustments against their supporting records.",
+          "4. Compare the remaining customer balances with the receivables control account.",
+          "5. Trace the difference and rerun the reports. Here, the customer ledger includes a $500 credit that has yet to reach the general ledger.",
+        ],
+      },
+      {
+        heading: "Where payment matching fits in the close",
         paragraphs: [
           "Accounts receivable tracks amounts customers owe the business. Accounts payable tracks amounts the business owes suppliers. Incoming customer payment matching belongs to AR. Supplier invoice capture and bill approval belong to AP. Mixing the terms makes both the workflow and search results less useful.",
           "Within AR, payment matching is one control. A complete reconciliation may also compare the customer subledger to the general ledger control account, review aging, investigate credits, and confirm cutoff.",
@@ -343,11 +363,11 @@ export const landingPages: Record<string, SeoPage> = {
   },
   "partial-payment-reconciliation": {
     slug: "partial-payment-reconciliation",
-    title: "Partial payment reconciliation without losing the remaining balance",
-    metaTitle: "Partial Payment Reconciliation | InvoiceReconcile",
-    description: "Apply part of a customer payment to an invoice, preserve the remaining balance, and keep later payments connected.",
+    title: "How to reconcile partial invoice payments",
+    metaTitle: "Partial Payment Reconciliation with Examples",
+    description: "Apply a $2,500 payment to a $5,000 invoice and track the open balance. Try the free calculator to split a payment across several invoices.",
     eyebrow: "Partial payments",
-    intro: "A partial payment is not a failed exact match. It is a valid application relationship with an amount applied now and a balance that remains collectible. The reconciliation record should make both numbers explicit.",
+    intro: "Apply the amount received to the customer’s invoice and leave the rest open. If a customer pays $2,500 toward a $5,000 invoice, the remaining balance is $2,500. Check the remittance for any discount, fee or deduction before deciding how to handle the difference.",
     audience: "Service businesses and bookkeepers handling deposits, installment plans, retainers, and customer underpayments.",
     example: {
       label: "Half paid",

@@ -243,6 +243,7 @@ export interface OperationalIssue {
 }
 
 export interface AdminMetrics {
+  measuredTraffic?: ReturnType<typeof import("./traffic").summarizeTraffic>;
   generatedAt: IsoDate;
   dataMode: AdminDataMode;
   availabilityMessage?: string;

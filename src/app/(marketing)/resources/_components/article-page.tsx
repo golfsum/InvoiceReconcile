@@ -46,6 +46,11 @@ export function ResourceArticlePage({ article }: { article: ResourceArticle }) {
             <div className="flex flex-wrap items-center gap-3 text-xs font-semibold uppercase tracking-[0.08em] text-muted"><span className="text-brand">{article.category}</span><span aria-hidden="true">/</span><span>{article.readingMinutes} minute read</span><span aria-hidden="true">/</span><time dateTime={article.updated}>Updated {new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${article.updated}T00:00:00Z`))}</time></div>
             <h1 className="mt-4 text-balance text-4xl font-semibold tracking-[-0.035em] sm:text-5xl">{article.title}</h1>
             <p className="mt-6 text-lg leading-8 text-muted-strong">{article.intro}</p>
+            {["how-to-reconcile-bank-deposits-with-invoices", "how-to-match-one-payment-to-multiple-invoices"].includes(article.slug) && (
+              <Link className="mt-5 inline-flex min-h-11 items-center gap-2 font-semibold text-brand underline underline-offset-4" href="/tools/lump-sum-invoice-matcher">
+                Try the $4,725 match without signing up <ArrowRight className="size-4" />
+              </Link>
+            )}
           </div>
         </div>
       </header>

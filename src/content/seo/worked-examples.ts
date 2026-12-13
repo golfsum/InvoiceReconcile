@@ -51,13 +51,13 @@ export const workedExamples: ResourceArticle[] = [
   },
   {
     slug: "how-to-reconcile-bank-deposits-with-invoices",
-    title: "How to reconcile bank deposits with invoices: three worked cases",
-    description: "Match a direct deposit, a combined customer payment, and a fee-net processor payout to invoices without hiding partials or unexplained differences.",
+    title: "How to reconcile bank deposits with invoices",
+    description: "Follow three examples covering a direct payment, one deposit for three invoices and a payout after fees. Try the $4,725 match free without signing up.",
     category: "How-to",
     readingMinutes: 5,
     published: "2026-09-05",
-    updated: "2026-09-05",
-    intro: "Start by asking what the bank deposit represents: one customer's payment, several invoices paid together, or a processor settlement containing many transactions. Each needs a different evidence trail. These fictional USD examples show how to connect the deposit to invoices without treating every amount difference as a fee.",
+    updated: "2026-12-12",
+    intro: "Match the payer, payment reference and currency to open invoices. Check the deposit against the remaining balances. If the amount differs, use the remittance or payout report to explain the gap. These three examples cover a direct payment, a combined deposit and a payout after fees.",
     sections: [
       {
         heading: "1. Gather the deposit and the current invoice balances",

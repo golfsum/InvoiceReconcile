@@ -91,9 +91,10 @@ export function aggregateMrr(
 export function aggregateFunnel(
   traffic: TrafficDailyRecord[],
   users: AdminUserRecord[],
+  uniqueVisitors?: number,
 ): FunnelStage[] {
   const counts = [
-    traffic.reduce((sum, point) => sum + point.visitors, 0),
+    uniqueVisitors ?? traffic.reduce((sum, point) => sum + point.visitors, 0),
     traffic.reduce((sum, point) => sum + point.signupStarts, 0),
     users.length,
     users.filter((user) => Boolean(user.activatedAt)).length,
@@ -334,6 +335,7 @@ export function buildDailyMetrics(source: AdminSourceData): DailyAdminMetric[] {
     ...source.traffic.map((item) => dateKey(item.date)),
     ...source.reconciliations.map((item) => dateKey(item.date)),
     ...source.users.map((user) => dateKey(user.signedUpAt)),
+    ...source.users.flatMap(user => [user.activatedAt, user.subscribedAt].flatMap(at => at ? [dateKey(at)] : [])),
   ]);
   const sortedDates = [...dates].sort();
   return sortedDates.map((date) => {

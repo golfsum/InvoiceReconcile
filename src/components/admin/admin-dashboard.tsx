@@ -45,7 +45,8 @@ import type {
   SubscriptionStatus,
 } from "@/lib/admin/types";
 
-type RangeKey = "7d" | "30d" | "90d" | "all";
+import { calendarPeriod, rangeOptions, type RangeKey } from "@/lib/admin/traffic";
+
 type UserStatusFilter = "all" | SubscriptionStatus;
 
 export interface AdminDashboardProps {
@@ -70,27 +71,23 @@ const compactNumberFormat = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
 });
 const dateFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
   month: "short",
   day: "numeric",
   year: "numeric",
 });
 const shortDateFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
   month: "short",
   day: "numeric",
 });
 const timeFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
   month: "short",
   day: "numeric",
   hour: "numeric",
   minute: "2-digit",
 });
-
-const rangeOptions: Array<{ key: RangeKey; label: string; days?: number }> = [
-  { key: "7d", label: "Last 7 days", days: 7 },
-  { key: "30d", label: "Last 30 days", days: 30 },
-  { key: "90d", label: "Last 90 days", days: 90 },
-  { key: "all", label: "All available" },
-];
 
 const statusLabel: Record<SubscriptionStatus, string> = {
   active: "Active",
@@ -120,9 +117,9 @@ const sum = (points: DailyAdminMetric[], key: keyof DailyAdminMetric) =>
 
 const rate = (value: number, total: number) => (total > 0 ? value / total : 0);
 
-function buildPeriodFunnel(points: DailyAdminMetric[]): FunnelStage[] {
+function buildPeriodFunnel(points: DailyAdminMetric[], visitors: number): FunnelStage[] {
   const counts = [
-    sum(points, "visitors"),
+    visitors,
     sum(points, "signupStarts"),
     sum(points, "signups"),
     sum(points, "activations"),
@@ -284,20 +281,19 @@ export function AdminDashboard({ metrics, operatorName = "Admin" }: AdminDashboa
   const [userStatus, setUserStatus] = useState<UserStatusFilter>("all");
 
   const selectedRange = rangeOptions.find((option) => option.key === range)!;
-  const filteredDaily = useMemo(
-    () => selectedRange.days ? metrics.daily.slice(-selectedRange.days) : metrics.daily,
-    [metrics.daily, selectedRange.days],
+  const { current: filteredDaily, previous: previousDaily } = useMemo(
+    () => calendarPeriod(metrics.daily, metrics.generatedAt, selectedRange.days),
+    [metrics.daily, metrics.generatedAt, selectedRange.days],
   );
-  const previousDaily = useMemo(() => {
-    if (!selectedRange.days) return [];
-    const start = Math.max(0, metrics.daily.length - selectedRange.days * 2);
-    const end = Math.max(0, metrics.daily.length - selectedRange.days);
-    return metrics.daily.slice(start, end);
-  }, [metrics.daily, selectedRange.days]);
+  const measured = metrics.measuredTraffic?.periods[range];
+  const visitors = measured?.visitors ?? sum(filteredDaily, "visitors");
+  const previousVisitors = measured?.previousVisitors ?? sum(previousDaily, "visitors");
+  const lastView = metrics.measuredTraffic?.lastView;
+  const stale = !lastView || Date.parse(metrics.generatedAt) - Date.parse(lastView) > 7 * 86_400_000;
 
   const periodStart = filteredDaily[0]?.date ?? metrics.coverage.from;
   const periodEnd = filteredDaily.at(-1)?.date ?? metrics.coverage.to;
-  const periodFunnel = useMemo(() => buildPeriodFunnel(filteredDaily), [filteredDaily]);
+  const periodFunnel = useMemo(() => buildPeriodFunnel(filteredDaily, visitors), [filteredDaily, visitors]);
   const periodReconciliation = useMemo(() => {
     const processed = sum(filteredDaily, "processed");
     return {
@@ -326,9 +322,7 @@ export function AdminDashboard({ metrics, operatorName = "Admin" }: AdminDashboa
     const occurred = item.occurredAt.slice(0, 10);
     return occurred >= periodStart.slice(0, 10) && occurred <= periodEnd.slice(0, 10);
   });
-  const visitors = sum(filteredDaily, "visitors");
   const signups = sum(filteredDaily, "signups");
-  const previousVisitors = sum(previousDaily, "visitors");
   const previousSignups = sum(previousDaily, "signups");
   const previousProcessed = sum(previousDaily, "processed");
   const failedJobs = sum(filteredDaily, "failedJobs");
@@ -410,7 +404,7 @@ export function AdminDashboard({ metrics, operatorName = "Admin" }: AdminDashboa
                 <p className="text-sm font-medium text-[#176b4d]">Operations snapshot</p>
                 <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">Know what is growing and what needs attention.</h1>
                 <p className="mt-2 text-sm text-slate-600">
-                  Updated {formatTime(metrics.generatedAt)}. Selected period: {formatShortDate(periodStart)} to {formatShortDate(periodEnd)}.
+                  Updated {formatTime(metrics.generatedAt)} UTC. Showing {formatDate(periodStart)} to {formatDate(periodEnd)}.
                 </p>
               </div>
               <label className="relative w-full sm:w-52">
@@ -440,14 +434,33 @@ export function AdminDashboard({ metrics, operatorName = "Admin" }: AdminDashboa
             <div className="mt-6 grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
               <MetricCard label="Monthly recurring revenue" value={formatCurrency(metrics.mrr.totalMrrCents)} detail={`${metrics.mrr.payingSubscriptions} paying organizations`} icon={BadgeDollarSign} tone="emerald" />
               <MetricCard label="New signups" value={numberFormat.format(signups)} detail="vs. prior period" trend={previousDaily.length ? compare(signups, previousSignups) : undefined} icon={UserPlus} tone="brand" />
-              <MetricCard label="Unique visitors" value={compactNumberFormat.format(visitors)} detail="vs. prior period" trend={previousDaily.length ? compare(visitors, previousVisitors) : undefined} icon={Users} tone="brand" />
+              <MetricCard label={measured ? "Unique visitors" : "Daily visitors summed"} value={metrics.dataMode === "unavailable" ? "Unavailable" : numberFormat.format(visitors)} detail={measured ? "Browsers that opted in" : "Daily counts only"} trend={previousDaily.length && previousVisitors > 0 ? compare(visitors, previousVisitors) : undefined} icon={Users} tone="brand" />
               <MetricCard label="Records reconciled" value={compactNumberFormat.format(periodReconciliation.processed)} detail="vs. prior period" trend={previousDaily.length ? compare(periodReconciliation.processed, previousProcessed) : undefined} icon={CircleGauge} tone="amber" />
             </div>
+            {measured && (
+              <aside aria-label="Traffic coverage" className="mt-4 border border-slate-200 bg-white p-5 text-sm text-slate-700">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                  <h2 className="font-semibold text-slate-900">Measured traffic</h2>
+                  <span><strong>{numberFormat.format(measured.pageViews)}</strong> page views</span>
+                  <span><strong>{numberFormat.format(measured.sessions)}</strong> sessions</span>
+                  <span><strong>{numberFormat.format(measured.googleSessions)}</strong> sessions referred by Google</span>
+                  <span className={stale ? "font-semibold text-amber-800" : "text-slate-600"}>
+                    {lastView ? `Last recorded view on ${formatDate(lastView)} UTC` : "No page views recorded yet"}
+                  </span>
+                </div>
+                <p className="mt-2 text-xs leading-5 text-slate-600">
+                  Each browser counts once per period after accepting analytics. Internal and test traffic is excluded.
+                  Google referrals require a visible referrer. Search Console counts clicks, including repeat clicks and visits without consent.{" "}
+                  <a className="font-semibold text-[#176b4d] underline underline-offset-2" href="https://search.google.com/search-console/performance/search-analytics?resource_id=sc-domain%3Ainvoicereconcile.com&num_of_days=28&metrics=CLICKS%2CIMPRESSIONS%2CCTR%2CPOSITION&breakdown=page" target="_blank" rel="noreferrer">Open Google’s 28-day page report</a>
+                </p>
+                {stale && <p className="mt-2 text-xs font-medium text-amber-800">No external page views recorded in the last week. Check analytics delivery and database availability before interpreting zeros.</p>}
+              </aside>
+            )}
           </section>
 
           <section id="growth" className="mt-6 grid scroll-mt-24 gap-6 2xl:grid-cols-[minmax(0,1.65fr)_minmax(340px,0.8fr)]">
             <article className="border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:p-6">
-              <SectionHeading title="Acquisition activity" detail="Observed visitors and completed signups in the selected period." />
+              <SectionHeading title="Acquisition activity" detail="Daily visitors and completed signups. Returning browsers can appear on multiple days." />
               {chartData.length ? (
                 <figure className="mt-6 h-72 w-full" aria-label="Visitor and signup activity chart">
                   <ResponsiveContainer width="100%" height="100%">
@@ -509,12 +522,12 @@ export function AdminDashboard({ metrics, operatorName = "Admin" }: AdminDashboa
 
           <section className="mt-6 grid gap-6 xl:grid-cols-3">
             <article className="border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:p-6">
-              <SectionHeading title="Acquisition quality" detail="Observed consented visits only. Unavailable means no measured visit was linked to that signup source." />
+              <SectionHeading title="Acquisition quality" detail={measured ? "First recorded source per browser and signups in the selected period. Unavailable means no recorded visitors for that source." : "All available sources and signups."} />
               <div className="mt-5 overflow-x-auto" tabIndex={0} aria-label="Acquisition quality table">
                 <table className="w-full min-w-[530px] text-left text-sm">
                   <thead><tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-[0.08em] text-slate-600"><th className="pb-3">Source</th><th className="pb-3 text-right">Visitors</th><th className="pb-3 text-right">Signups</th><th className="pb-3 text-right">Signup rate</th><th className="pb-3 text-right">Paid rate</th></tr></thead>
                   <tbody className="divide-y divide-slate-100">
-                    {metrics.acquisition.map((source) => (
+                    {(measured?.acquisition ?? metrics.acquisition).map((source) => (
                       <tr key={source.source}><td className="py-3 font-semibold text-slate-700">{source.source}</td><td className="py-3 text-right text-slate-600">{source.visitors === null ? "Unavailable" : numberFormat.format(source.visitors)}</td><td className="py-3 text-right text-slate-600">{source.signups}</td><td className="py-3 text-right font-medium text-slate-700">{source.visitorToSignupRate === null ? "Unavailable" : formatPercent(source.visitorToSignupRate)}</td><td className="py-3 text-right font-medium text-slate-700">{formatPercent(source.signupToPaidRate)}</td></tr>
                     ))}
                   </tbody>

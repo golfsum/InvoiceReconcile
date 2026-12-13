@@ -17,7 +17,7 @@ export type RateLimitResult = {
   limit: number;
   remaining: number;
   resetAt: number;
-  source: "memory" | "upstash" | "unavailable";
+  source: "memory" | "upstash" | "supabase" | "unavailable";
 };
 
 type MemoryBucket = { count: number; resetAt: number };

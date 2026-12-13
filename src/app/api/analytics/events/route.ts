@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { analyticsEventSchema, isLikelyAutomatedUserAgent } from "@/lib/analytics";
+import { checkAnalyticsLimit } from "@/lib/analytics/rate-limit";
 import { storeAnalyticsEvent } from "@/lib/analytics/store";
 import { analyticsPathTemplate } from "@/lib/analytics/paths";
 import { logger } from "@/lib/logger";
 import {
-  checkRateLimit,
   privacySafeRequestKey,
   rateLimitHeaders,
   verifySameOrigin,
@@ -22,12 +22,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Request is too large" }, { status: 413 });
   }
   const ipKey = privacySafeRequestKey(request, "analytics");
-  const ipLimit = await checkRateLimit({
-    key: ipKey,
-    prefix: "analytics-ip",
-    limit: 60,
-    windowSeconds: 60,
-  });
+  const ipLimit = await checkAnalyticsLimit("analytics-ip", ipKey);
   if (!ipLimit.allowed) {
     const status = ipLimit.source === "unavailable" ? 503 : 429;
     return NextResponse.json({ error: status === 503 ? "Analytics unavailable" : "Too many events" }, {
@@ -51,12 +46,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ accepted: true, ignored: true }, { status: 202, headers: NO_STORE_HEADERS });
   }
 
-  const limit = await checkRateLimit({
-    key: `${parsed.data.anonymousId}:${parsed.data.sessionId}`,
-    prefix: "analytics-visitor",
-    limit: 30,
-    windowSeconds: 60,
-  });
+  const limit = await checkAnalyticsLimit("analytics-visitor", `${parsed.data.anonymousId}:${parsed.data.sessionId}`);
   if (!limit.allowed) {
     const status = limit.source === "unavailable" ? 503 : 429;
     return NextResponse.json({ error: status === 503 ? "Analytics unavailable" : "Too many events" }, {
@@ -65,12 +55,7 @@ export async function POST(request: Request) {
     });
   }
 
-  const duplicateLimit = await checkRateLimit({
-    key: `${parsed.data.anonymousId}:${parsed.data.eventName}:${safePath || "no-path"}`,
-    prefix: "analytics-dedupe",
-    limit: 1,
-    windowSeconds: 2,
-  });
+  const duplicateLimit = await checkAnalyticsLimit("analytics-dedupe", `${parsed.data.anonymousId}:${parsed.data.eventName}:${safePath || "no-path"}`);
   if (!duplicateLimit.allowed) {
     if (duplicateLimit.source === "unavailable") {
       return NextResponse.json({ error: "Analytics unavailable" }, { status: 503, headers: NO_STORE_HEADERS });
