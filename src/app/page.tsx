@@ -126,9 +126,15 @@ export default function Home() {
 
       <section className="py-18 sm:py-24">
         <div className="page-shell grid gap-10 lg:grid-cols-[0.82fr_1.18fr]">
-          <div><p className="eyebrow">The manual problem</p><h2 className="mt-4 text-balance text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">The clean matches are not where the day goes.</h2></div>
+          <div>
+            <p className="eyebrow">Manual reconciliation</p>
+            <h2 className="mt-4 text-balance text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">How much time goes into matching payments?</h2>
+            <Link className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-brand underline underline-offset-4" href="/tools/reconciliation-time-calculator">
+              Calculate monthly hours and labor cost <ArrowRight className="size-4" />
+            </Link>
+          </div>
           <div className="grid gap-6 text-base leading-7 text-muted-strong sm:grid-cols-2">
-            <p>One ACH covers three invoices. A card settlement arrives net of a fee. The bank memo uses the parent company name. Each exception sends a bookkeeper back through invoices, exports, and notes.</p>
+            <p>One ACH covers three invoices. A card settlement arrives after fees. The bank memo uses the parent company name. See <Link href="/resources/how-to-reconcile-bank-deposits-with-invoices" className="font-semibold text-brand underline underline-offset-4">how to match deposits to invoices</Link> with three worked examples.</p>
             <p>InvoiceReconcile applies traceable rules first, separates strong matches from uncertain ones, and keeps the original evidence beside the suggested application.</p>
           </div>
         </div>

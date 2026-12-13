@@ -11,7 +11,7 @@ const tools = ["lump-sum-invoice-matcher", "invoice-payment-matcher", "reconcili
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const decemberUpdates = new Set([
-    "/tools/reconciliation-time-calculator", "/tools", "/resources", "/industries/wholesale-distribution",
+    "/", "/tools/reconciliation-time-calculator", "/tools", "/resources", "/industries/wholesale-distribution",
     "/invoice-reconciliation-software", "/accounts-receivable-reconciliation", "/partial-payment-reconciliation",
   ]);
   const revisedPaths = new Set(["/resources", "/tools/lump-sum-invoice-matcher", "/accounts-receivable-reconciliation"]);

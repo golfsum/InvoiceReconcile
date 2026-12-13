@@ -3,6 +3,7 @@ import { industryPages } from "@/content/seo/industries";
 import { landingPages } from "@/content/seo/landing-pages";
 import { resources } from "@/content/seo/resources";
 import { solutionPages } from "@/content/seo/solutions";
+import { metadata as softwareMetadata } from "@/app/(marketing)/invoice-reconciliation-software/page";
 import sitemap from "@/app/sitemap";
 import { findLumpSumCombinations, parseAmountRows } from "@/content/seo/tools";
 
@@ -11,6 +12,12 @@ function allText(value: unknown) {
 }
 
 describe("public SEO content inventory", () => {
+  it("uses the current title and description on the software landing page", () => {
+    const software = landingPages["invoice-reconciliation-software"];
+    expect(softwareMetadata.title).toEqual({ absolute: software.metaTitle + " | InvoiceReconcile" });
+    expect(softwareMetadata.description).toBe(software.description);
+  });
+
   it("contains every requested core landing page", () => {
     expect(Object.keys(landingPages).sort()).toEqual([
       "accounts-receivable-reconciliation",
